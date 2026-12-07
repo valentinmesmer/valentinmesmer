@@ -10,7 +10,6 @@ Usage:
 """
 
 import argparse
-import base64
 import json
 import shutil
 import subprocess
@@ -150,19 +149,8 @@ STYLE = """<style>
   .track { fill: var(--track); }
 </style>"""
 
-# Project card: EmberOne brand colors (Ember Red, charcoal, warm neutrals)
-CARD_STYLE = """<style>
-  :root { --text:#1a1a1a; --muted:#5c5852; --border:#d8d4cc; --card:#fdfcfa; --accent:#c1272d; }
-  @media (prefers-color-scheme: dark) { :root { --text:#ecebe8; --muted:#9b9994; --border:#333436; --card:#1e1f21; --accent:#e0463f; } }
-  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
-  .t { fill: var(--text); }
-  .m { fill: var(--muted); }
-  .card { fill: var(--card); stroke: var(--border); }
-  .accent { fill: var(--accent); }
-</style>"""
-
 WIDTH = 640
-PAD = 20            # inner padding, same as the project card
+PAD = 20            # inner padding
 INNER = WIDTH - 2 * PAD
 
 
@@ -216,26 +204,9 @@ def render(totals, repo_count, commits, joined, top=8):
 """
 
 
-def render_project_card(icon_path, name_a, name_b, description, url_text):
-    """Container card with the app icon (embedded as data URI)."""
-    icon = base64.b64encode(Path(icon_path).read_bytes()).decode()
-    height = 96
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" viewBox="0 0 {WIDTH} {height}" role="img" aria-label="{escape(name_a + name_b)}">
-{CARD_STYLE}
-<rect x="{PAD + 0.5}" y="0.5" width="{INNER - 1}" height="{height - 1}" rx="10" class="card"/>
-<image x="{PAD + 20}" y="20" width="56" height="56" href="data:image/png;base64,{icon}"/>
-<text x="{PAD + 94}" y="40" font-size="19" font-weight="700" class="t">{escape(name_a)}<tspan class="accent">{escape(name_b)}</tspan></text>
-<text x="{PAD + 94}" y="60" font-size="13" class="m">{escape(description)}</text>
-<text x="{PAD + 94}" y="78" font-size="12" class="m">{escape(url_text)}</text>
-<text x="{WIDTH - PAD - 24}" y="55" font-size="22" class="accent" text-anchor="end">&#8594;</text>
-</svg>
-"""
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="github-metrics.svg")
-    ap.add_argument("--card", default="emberone-card.svg")
     ap.add_argument(
         "--skip", nargs="*", default=DEFAULT_SKIP,
         help="repositories (owner/name) that are not counted",
@@ -249,16 +220,6 @@ def main():
     Path(args.out).write_text(
         render(totals, counted, profile["commits"], profile["joined"]), encoding="utf-8"
     )
-    icon = Path(__file__).resolve().parent.parent / "assets" / "emberone-icon.png"
-    if icon.exists():
-        Path(args.card).write_text(
-            render_project_card(
-                icon, "Ember", "One",
-                "Multi-tenant fire department management platform",
-                "github.com/valentinmesmer/emberone",
-            ),
-            encoding="utf-8",
-        )
     print(f"{sum(totals.values()):,} lines in {counted} repos -> {args.out}", file=sys.stderr)
 
 
